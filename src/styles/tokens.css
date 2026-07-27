@@ -1,0 +1,43 @@
+/* Палитра «Топография памяти» — токены из дизайна design/app.pen */
+:root {
+  /* Поверхности */
+  --bg-page: #faf9f6;
+  --bg-card: #ffffff;
+  --bg-muted: #f2f0eb;
+
+  /* Текст */
+  --text-primary: #1a1d24;
+  --text-secondary: #616873;
+  --text-muted: #9aa0a8;
+
+  /* Границы */
+  --border-default: #e9e6e0;
+  --border-strong: #d6d2ca;
+
+  /* Акцент — тёплый индиго */
+  --accent: #34437a;
+  --accent-soft: #34437a14;
+
+  /* Семантика */
+  --positive: #477a5e; /* выучено — шалфейный зелёный */
+  --positive-soft: #477a5e14;
+  --negative: #a9524e; /* не вспомнил — мягкая терракота */
+  --negative-soft: #a9524e14;
+  --warn: #b7823b; /* просрочено — медовый янтарь */
+  --warn-soft: #b7823b14;
+  --on-accent: #ffffff;
+
+  /* Форма */
+  --radius-card: 16px;
+  --radius-pill: 80px;
+  --pad-content: 24px;
+
+  /* Типографика */
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+
+  /* Слои */
+  --tabbar-h: 64px;
+  --statusbar-h: 44px;
+  --shadow-card: 0 1px 2px rgba(26, 29, 36, 0.04), 0 4px 16px rgba(26, 29, 36, 0.05);
+}

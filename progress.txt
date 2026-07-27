@@ -1,0 +1,45 @@
+# Ralph progress — PWA заучивания слов по Эббингаузу
+
+## Итерация 1 (2026-07-24) — РЕАЛИЗАЦИЯ ЗАВЕРШЕНА
+Спек: docs/superpowers/specs/2026-07-24-word-learning-app-design.md.
+Стек: React 18 + Vite 6 + TS (strict), Dexie 4, Zustand 5, react-router-dom 6 (HashRouter),
+vite-plugin-pwa, vitest. Node 24, npm 11.
+
+### Что сделано (все 13 историй PRD passes:true)
+- Каркас: package.json, tsconfig (app/node/base), vite.config.ts, отдельный vitest.config.ts
+  (разделены из-за конфликта типов vite root vs vitest-nested), index.html (шрифты Inter/Space Grotesk).
+- Модель: src/db/schema.ts (Word/Topic/Mound/MoundNode/Settings, DEFAULT_SCHEDULE_MIN, DEFAULT_SETTINGS).
+- БД: src/db/db.ts (Dexie, таблицы + ensureSettings-сидирование, uid). src/db/repo.ts (CRUD, createMound, addWords).
+- Домен (чистые функции + тесты, 41 тест зелёный):
+  import.ts (detectSeparator/parseImport/filterAgainstExisting), tree.ts (buildTree/nextNode/markCleared/
+  findNode/flatten), round.ts (isClean/buildQueue/initRound/submit/progress), ebbinghaus.ts
+  (advanceStep/nextDueAt/moundStatusAt/formatTimeUntil).
+- Store: src/store/useStore.ts (zustand, настройки ↔ Dexie). Списки читаются через useLiveQuery.
+- Оболочка: styles/tokens.css (палитра «Топография памяти»), global.css, App.tsx (HashRouter+роуты),
+  components/{TabBar,AppHeader,Icon,MoundCard}.
+- Экраны (все 9): Home, Topics, TopicDetail, Import, Triage, Session, Tree, Stats, Settings.
+- PWA: vite-plugin-pwa (manifest+sw autoUpdate), public/icon.svg + favicon.svg (сигнатурная кривая).
+
+### Рантайм-проверка (Playwright, mobile 390×844, 0 ошибок консоли)
+Полный поток: создать тему «Дом» → импорт 14 пар (авто-запятая, предпросмотр 14/0/0) →
+дерево (14 слов → 2 группы ×7 → Блок 1, «вы здесь» на Гр.1) → прогон (таймер, переворот,
+чередование СЛОВО→ПЕРЕВОД/ПЕРЕВОД→СЛОВО, медленный ответ 14.9с корректно НЕ засчитан начисто).
+STATS (кривая удержания + реальные данные) и SETTINGS (степперы + сетка чипами) — рендер верный.
+
+### Ключевые решения/подводные камни
+- Dexie UpdateSpec рекурсивно раскрывает MoundNode.children → TS2615. Обход: db.mounds.put(полный объект)
+  вместо .update(partial) там, где patch затрагивает mound.
+- vite.config: defineConfig из 'vite' (НЕ 'vitest/config') — иначе конфликт вложенных типов vite.
+- Время — epoch ms (number), сериализуемо. Иконки — SVG (any+maskable), без бинарной генерации.
+- Упрощение MVP: «Отдых» на TREE закрывает всю сопку целиком в ротацию (restNodeId=текущий узел),
+  шаг Эббингауза стартует с 0. Частичный отдых по под-узлу не выделяется в отдельную сопку (YAGNI).
+
+### Осталось для полноты (не блокеры MVP)
+- Ревью архитектора → deslop → регресс → cancel.
+
+[2026-07-27] US-014: третья колонка импорта «слово - перевод - ассоциация» → Word.hint.
+- import.ts: ParsedPair.hint?; parseImport делит rest по следующему вхождению разделителя (кроме space); пустая третья часть → back без висячего разделителя, hint отсутствует.
+- repo.ts addWords: условный spread hint (нет ключа, если нет ассоциации).
+- Import.tsx: label «слово — перевод — ассоциация», строка предпросмотра «С ассоциациями: N» (только при N>0).
+- Тесты: dash-тест переосмыслен (третья часть — теперь ассоциация, по явному запросу), +4 новых. 49/49 зелёные, build чистый.
+- Ревью архитектора: APPROVED. Осознанный трейд-офф: перевод с одиночным '-' внутри теперь трактуется как ассоциация.

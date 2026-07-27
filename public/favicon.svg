@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#34437A"/>
+  <!-- пилообразная кривая памяти — сигнатура «Топография памяти» -->
+  <path d="M64 336 Q104 176 144 336 Q184 216 224 328 Q264 232 304 320 Q344 256 384 312 Q414 280 448 300"
+        fill="none" stroke="#FAF9F6" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="144" cy="336" r="14" fill="#FAF9F6"/>
+  <circle cx="224" cy="328" r="14" fill="#FAF9F6"/>
+  <circle cx="304" cy="320" r="14" fill="#FAF9F6"/>
+  <circle cx="384" cy="312" r="14" fill="#FAF9F6"/>
+</svg>
