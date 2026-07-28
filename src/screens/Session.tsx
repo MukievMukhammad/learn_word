@@ -43,7 +43,6 @@ export function Session() {
   const [tick, setTick] = useState(0)
   const shownAt = useRef(0)
   const frozen = useRef(0)
-  const forgotR1 = useRef(0)
   const totalRef = useRef(0)
 
   // Загрузка сопки и определение рабочей единицы.
@@ -62,7 +61,6 @@ export function Session() {
       setWords(map)
       setUnitId(learning ? (node?.id ?? null) : null)
       totalRef.current = wordIds.length
-      forgotR1.current = 0
       const r = initRound(wordIds)
       setRound(r)
       shownAt.current = Date.now()
@@ -110,10 +108,9 @@ export function Session() {
     if (!round || !card) return
     // Если карточку не переворачивали — замеряем время до нажатия кнопки.
     const elapsedMs = revealed ? frozen.current : Date.now() - shownAt.current
-    if (round.roundNumber === 1 && !recalled) forgotR1.current += 1
     const next = submit(round, { recalled, elapsedMs }, settings.speedLimitSec)
     if (next.finished) {
-      void finish()
+      void finish(next.firstMisses)
       return
     }
     setRound(next)
@@ -122,7 +119,7 @@ export function Session() {
     setEditingHint(false)
   }
 
-  async function finish() {
+  async function finish(firstMisses: number) {
     if (mound!.status === 'building') {
       const newTree = markCleared(mound!.tree, unitId ?? '')
       const nextC = nextNode(newTree)
@@ -136,7 +133,7 @@ export function Session() {
         nav('/', { replace: true })
         return
       }
-      const forgotRatio = totalRef.current ? forgotR1.current / totalRef.current : 0
+      const forgotRatio = totalRef.current ? firstMisses / totalRef.current : 0
       const { step, done } = advanceStep(
         mound!.ebbinghausStep,
         forgotRatio,
@@ -170,7 +167,7 @@ export function Session() {
   const promptLabel = card?.direction === 'front-back' ? 'Слово' : 'Перевод'
   const answerLabel = card?.direction === 'front-back' ? 'Перевод' : 'Слово'
   const roundProgress =
-    round.total === 0 ? 1 : round.cleanCount / round.total
+    round.total === 0 ? 1 : round.streak / round.total
 
   return (
     <div className="session">
@@ -263,12 +260,12 @@ export function Session() {
             Максимальный потенциал
           </span>
           <span className="num" style={{ fontSize: 13 }}>
-            {round.cleanCount}/{round.total} начисто
+            {round.streak}/{round.total} подряд начисто
           </span>
         </div>
         <div className="dots" style={{ marginBottom: 16 }}>
           {Array.from({ length: round.total }).map((_, i) => (
-            <span key={i} className={'dot' + (i < round.cleanCount ? ' dot-done' : '')} />
+            <span key={i} className={'dot' + (i < round.streak ? ' dot-done' : '')} />
           ))}
         </div>
         <div className="row" style={{ gap: 12 }}>

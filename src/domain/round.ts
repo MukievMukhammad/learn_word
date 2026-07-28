@@ -1,4 +1,6 @@
 // Движок круга и максимального потенциала (§5).
+// Раунд-робин: чистая карточка уходит в конец стопки, нечистая — в середину.
+// Раунд завершён, когда вся стопка пройдена начисто подряд (серия = размеру стопки).
 
 export type Direction = 'front-back' | 'back-front'
 
@@ -13,11 +15,11 @@ export interface CardResult {
 }
 
 export interface RoundState {
-  current: Card[] // оставшиеся карточки текущего круга (индекс 0 — активная)
-  bonus: Card[] // нечистые карточки, копятся для довесочного круга
-  cleanCount: number // сколько слов доведено до максимума (для прогресса)
+  queue: Card[] // стопка раунд-робина (индекс 0 — активная)
+  streak: number // подряд идущих чистых ответов
   total: number
-  roundNumber: number
+  answered: string[] // wordId, уже показанные хотя бы раз
+  firstMisses: number // слов «не вспомнил» при первом показе (для отката Эббингауза)
   finished: boolean
 }
 
@@ -30,7 +32,7 @@ export function isClean(result: CardResult, speedLimitSec: number): boolean {
   return result.recalled && result.elapsedMs <= speedLimitSec * 1000
 }
 
-/** Начальная очередь: направление перевода чередуется по позиции. */
+/** Начальная стопка: направление перевода чередуется по позиции. */
 export function buildQueue(wordIds: string[]): Card[] {
   return wordIds.map((wordId, i) => ({
     wordId,
@@ -39,56 +41,52 @@ export function buildQueue(wordIds: string[]): Card[] {
 }
 
 export function initRound(wordIds: string[]): RoundState {
-  const current = buildQueue(wordIds)
+  const queue = buildQueue(wordIds)
   return {
-    current,
-    bonus: [],
-    cleanCount: 0,
+    queue,
+    streak: 0,
     total: wordIds.length,
-    roundNumber: 1,
-    finished: current.length === 0,
+    answered: [],
+    firstMisses: 0,
+    finished: queue.length === 0,
   }
 }
 
 export function activeCard(state: RoundState): Card | null {
-  return state.current[0] ?? null
+  return state.queue[0] ?? null
 }
 
-/** Обрабатывает результат активной карточки и продвигает состояние.
- *  Нечистые уходят в довесочный круг (с перевёрнутым направлением),
- *  круг повторяется, пока не пройдёт полностью начисто. */
+/** Обрабатывает результат активной карточки.
+ *  Чисто → карточка в конец стопки, серия растёт; серия длиной в стопку завершает раунд.
+ *  Нечисто → карточка в середину стопки (повторится скоро), серия сбрасывается.
+ *  При каждом возврате направление перевода переворачивается. */
 export function submit(
   state: RoundState,
   result: CardResult,
   speedLimitSec: number,
 ): RoundState {
-  const [card, ...rest] = state.current
-  if (!card) return state
+  const [card, ...rest] = state.queue
+  if (!card || state.finished) return state
 
   const clean = isClean(result, speedLimitSec)
-  const cleanCount = clean ? state.cleanCount + 1 : state.cleanCount
-  const bonus = clean
-    ? state.bonus
-    : [...state.bonus, { ...card, direction: flip(card.direction) }]
+  const first = !state.answered.includes(card.wordId)
+  const answered = first ? [...state.answered, card.wordId] : state.answered
+  const firstMisses =
+    first && !result.recalled ? state.firstMisses + 1 : state.firstMisses
+  const streak = clean ? state.streak + 1 : 0
 
-  if (rest.length > 0) {
-    return { ...state, current: rest, bonus, cleanCount }
+  if (clean && streak >= state.total) {
+    return { ...state, queue: [], answered, firstMisses, streak, finished: true }
   }
 
-  // Круг закончился.
-  if (bonus.length === 0) {
-    return { ...state, current: [], bonus: [], cleanCount, finished: true }
-  }
-  // Стартуем довесочный круг из нечистых.
-  return {
-    ...state,
-    current: bonus,
-    bonus: [],
-    cleanCount,
-    roundNumber: state.roundNumber + 1,
-  }
+  const returned = { ...card, direction: flip(card.direction) }
+  const mid = Math.floor(rest.length / 2)
+  const queue = clean
+    ? [...rest, returned]
+    : [...rest.slice(0, mid), returned, ...rest.slice(mid)]
+  return { ...state, queue, answered, firstMisses, streak }
 }
 
 export function progress(state: RoundState): number {
-  return state.total === 0 ? 1 : state.cleanCount / state.total
+  return state.total === 0 ? 1 : state.streak / state.total
 }
